@@ -14,6 +14,8 @@
 		A10000010000000000000005 /* MixtapeShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000005 /* MixtapeShelfView.swift */; };
 		A10000010000000000000006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000006 /* Assets.xcassets */; };
 		A10000010000000000000007 /* ClearCassetteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000007 /* ClearCassetteView.swift */; };
+		A10000010000000000000008 /* Mixtape.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000008 /* Mixtape.swift */; };
+		A10000010000000000000009 /* DeckPlayerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000009 /* DeckPlayerController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,6 +27,8 @@
 		B10000010000000000000005 /* MixtapeShelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MixtapeShelfView.swift; sourceTree = "<group>"; };
 		B10000010000000000000006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B10000010000000000000007 /* ClearCassetteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClearCassetteView.swift; sourceTree = "<group>"; };
+		B10000010000000000000008 /* Mixtape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mixtape.swift; sourceTree = "<group>"; };
+		B10000010000000000000009 /* DeckPlayerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckPlayerController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -50,10 +54,28 @@
 			isa = PBXGroup;
 			children = (
 				D10000010000000000000002 /* App */,
+				D10000010000000000000006 /* Models */,
+				D10000010000000000000007 /* Services */,
 				D10000010000000000000003 /* Views */,
 				D10000010000000000000004 /* Resources */,
 			);
 			path = PocketDeck;
+			sourceTree = "<group>";
+		};
+		D10000010000000000000006 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000008 /* Mixtape.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		D10000010000000000000007 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000009 /* DeckPlayerController.swift */,
+			);
+			path = Services;
 			sourceTree = "<group>";
 		};
 		D10000010000000000000002 /* App */ = {
@@ -167,6 +189,8 @@
 				A10000010000000000000004 /* TapeDeckView.swift in Sources */,
 				A10000010000000000000005 /* MixtapeShelfView.swift in Sources */,
 				A10000010000000000000007 /* ClearCassetteView.swift in Sources */,
+				A10000010000000000000008 /* Mixtape.swift in Sources */,
+				A10000010000000000000009 /* DeckPlayerController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct ContentView: View {
+    @State private var controller = DeckPlayerController()
+
     var body: some View {
         ZStack {
             // Deep charcoal chassis background
@@ -19,13 +21,19 @@ struct ContentView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
 
-                TapeDeckView()
+                TapeDeckView(controller: controller)
                     .padding(.horizontal, 12)
 
-                MixtapeShelfView()
-                    .padding(.horizontal, 12)
+                MixtapeShelfView(
+                    mixtapes: controller.library,
+                    loadedMixtapeID: controller.loadedMixtape?.id,
+                    onSelect: { mixtape in
+                        controller.insert(mixtape)
+                    }
+                )
+                .padding(.horizontal, 12)
 
-                Text("Mac companion app: 5 mixtapes synced to Apple Music")
+                Text("Mac companion app: \(controller.library.count) mixtapes synced to Apple Music")
                     .font(.system(size: 11, weight: .regular))
                     .foregroundStyle(Color.white.opacity(0.45))
                     .padding(.bottom, 6)

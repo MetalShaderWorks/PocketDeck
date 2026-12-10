@@ -1,30 +1,71 @@
 import SwiftUI
 
 struct TapeDeckView: View {
+    @Bindable var controller: DeckPlayerController
+
     var body: some View {
         VStack(spacing: 10) {
-            // Translucent cassette window
-            ClearCassetteView()
-                .padding(.horizontal, 14)
-                .padding(.top, 12)
+            // Translucent cassette window or empty deck bay
+            Group {
+                if let mixtape = controller.loadedMixtape {
+                    ClearCassetteView(
+                        title: mixtape.title,
+                        subtitle: mixtape.subtitle
+                    )
+                } else {
+                    EmptyDeckBayView()
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
 
             // Amber LED display row
             HStack(spacing: 10) {
-                LEDTimerBox(timeText: "02:45")
+                LEDTimerBox(timeText: controller.formattedElapsedTime)
                 LEDTrackInfoBox(
-                    trackTitle: "MIDNIGHT CITY — M83",
-                    subtitle: "Track 01 • Apple Music • 04:18"
+                    trackTitle: controller.trackHeadlineText,
+                    subtitle: controller.trackSubtitleText
                 )
             }
             .padding(.horizontal, 14)
 
             // Transport controls row
             HStack(spacing: 6) {
-                TransportButton(label: "EJECT", icon: "eject.fill", isActive: false)
-                TransportButton(label: "REW", icon: "backward.fill", isActive: false)
-                TransportButton(label: "PLAY", icon: "play.fill", isActive: true)
-                TransportButton(label: "PAUSE", icon: "pause.fill", isActive: false)
-                TransportButton(label: "FF", icon: "forward.fill", isActive: false)
+                TransportButton(
+                    label: "EJECT",
+                    icon: "eject.fill",
+                    isActive: false,
+                    isDisabled: !controller.hasTapeLoaded,
+                    action: { controller.eject() }
+                )
+                TransportButton(
+                    label: "REW",
+                    icon: "backward.fill",
+                    isActive: false,
+                    isDisabled: !controller.hasTapeLoaded,
+                    action: { controller.rewind() }
+                )
+                TransportButton(
+                    label: "PLAY",
+                    icon: "play.fill",
+                    isActive: controller.isPlaying,
+                    isDisabled: !controller.hasTapeLoaded,
+                    action: { controller.play() }
+                )
+                TransportButton(
+                    label: "PAUSE",
+                    icon: "pause.fill",
+                    isActive: controller.hasTapeLoaded && !controller.isPlaying && controller.elapsedSeconds > 0,
+                    isDisabled: !controller.hasTapeLoaded,
+                    action: { controller.pause() }
+                )
+                TransportButton(
+                    label: "FF",
+                    icon: "forward.fill",
+                    isActive: false,
+                    isDisabled: !controller.hasTapeLoaded,
+                    action: { controller.fastForward() }
+                )
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 12)
@@ -67,6 +108,56 @@ struct TapeDeckView: View {
             }
             .padding(6)
         )
+    }
+}
+
+private struct EmptyDeckBayView: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color(white: 0.05), Color(white: 0.09), Color(white: 0.05)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                )
+
+            // Empty deck spindles
+            HStack(spacing: 76) {
+                EmptyDeckSpindle()
+                EmptyDeckSpindle()
+            }
+            .offset(y: -10)
+
+            VStack {
+                Spacer()
+                Text("EMPTY DECK — SELECT A MIXTAPE BELOW")
+                    .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                    .tracking(0.8)
+                    .foregroundStyle(Color.white.opacity(0.35))
+                    .padding(.bottom, 16)
+            }
+        }
+        .frame(height: 198)
+    }
+}
+
+private struct EmptyDeckSpindle: View {
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color(white: 0.14))
+                .frame(width: 30, height: 30)
+                .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 1))
+            Circle()
+                .fill(Color(white: 0.06))
+                .frame(width: 10, height: 10)
+        }
     }
 }
 
@@ -238,45 +329,51 @@ private struct TransportButton: View {
     let label: String
     let icon: String
     let isActive: Bool
+    let isDisabled: Bool
+    let action: () -> Void
 
     var body: some View {
-        VStack(spacing: 4) {
-            Text(label)
-                .font(.system(size: 8.5, weight: .semibold))
-                .tracking(0.6)
-                .foregroundStyle(Color.white.opacity(0.65))
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Text(label)
+                    .font(.system(size: 8.5, weight: .semibold))
+                    .tracking(0.6)
+                    .foregroundStyle(Color.white.opacity(isDisabled ? 0.3 : 0.65))
 
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: isActive
-                            ? [Color(red: 0.45, green: 0.30, blue: 0.18), Color(red: 0.22, green: 0.15, blue: 0.10)]
-                            : [Color(white: 0.28), Color(white: 0.17)],
-                        startPoint: .top,
-                        endPoint: .bottom
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: isActive
+                                ? [Color(red: 0.45, green: 0.30, blue: 0.18), Color(red: 0.22, green: 0.15, blue: 0.10)]
+                                : [Color(white: 0.28), Color(white: 0.17)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
                     )
-                )
-                .frame(height: 36)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .stroke(
-                            isActive ? Color(red: 1.0, green: 0.65, blue: 0.24).opacity(0.6) : Color.white.opacity(0.15),
-                            lineWidth: 1
-                        )
-                )
-                .overlay(
-                    Image(systemName: icon)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(
-                            isActive
-                                ? Color(red: 1.0, green: 0.74, blue: 0.34)
-                                : Color.white.opacity(0.82)
-                        )
-                        .shadow(color: isActive ? Color(red: 1.0, green: 0.6, blue: 0.15).opacity(0.8) : .clear, radius: 5)
-                )
-                .shadow(color: .black.opacity(0.5), radius: 2, y: 2)
+                    .frame(height: 36)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            .stroke(
+                                isActive ? Color(red: 1.0, green: 0.65, blue: 0.24).opacity(0.6) : Color.white.opacity(0.15),
+                                lineWidth: 1
+                            )
+                    )
+                    .overlay(
+                        Image(systemName: icon)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(
+                                isActive
+                                    ? Color(red: 1.0, green: 0.74, blue: 0.34)
+                                    : Color.white.opacity(isDisabled ? 0.35 : 0.82)
+                            )
+                            .shadow(color: isActive ? Color(red: 1.0, green: 0.6, blue: 0.15).opacity(0.8) : .clear, radius: 5)
+                    )
+                    .shadow(color: .black.opacity(0.5), radius: 2, y: 2)
+            }
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
     }
 }
 
@@ -299,7 +396,7 @@ private struct DeckScrew: View {
 }
 
 #Preview {
-    TapeDeckView()
+    TapeDeckView(controller: DeckPlayerController())
         .padding()
         .background(Color.black)
 }
