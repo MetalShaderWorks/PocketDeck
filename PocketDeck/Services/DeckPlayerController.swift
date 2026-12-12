@@ -45,6 +45,15 @@ final class DeckPlayerController {
         loadedMixtape != nil
     }
 
+    var playbackProgress: Double {
+        guard let mixtape = loadedMixtape, !mixtape.tracks.isEmpty else { return 0 }
+        let totalSeconds = mixtape.tracks.reduce(0) { $0 + $1.durationSeconds }
+        guard totalSeconds > 0 else { return 0 }
+        let priorSeconds = mixtape.tracks.prefix(currentTrackIndex).reduce(0) { $0 + $1.durationSeconds }
+        let current = priorSeconds + elapsedSeconds
+        return min(1.0, max(0.0, Double(current) / Double(totalSeconds)))
+    }
+
     // MARK: - Transport Actions
 
     func insert(_ mixtape: Mixtape) {

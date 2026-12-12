@@ -190,12 +190,12 @@ private struct RackTooth: View {
 // MARK: - Clear Jewel Case + J-Card Spine
 
 private struct JCardCassetteCase: View {
+    @Environment(\.displayScale) private var displayScale
+
     let mixtape: Mixtape
     let isInDeck: Bool
     let width: CGFloat
     let height: CGFloat
-
-    private let creamPaper = Color(red: 0.92, green: 0.89, blue: 0.81)
 
     var body: some View {
         ZStack {
@@ -237,89 +237,28 @@ private struct JCardCassetteCase: View {
                 }
                 .padding(3)
             } else {
-                // J-Card paper spine inside the clear case
-                VStack(spacing: 0) {
-                    // Top header: SIDE A / STEREO + colored mini-cassette band
-                    VStack(spacing: 2) {
-                        Text("SIDE A")
-                            .font(.system(size: 7.5, weight: .heavy))
-                            .foregroundStyle(Color(white: 0.15))
-                        Text("STEREO")
-                            .font(.system(size: 5.5, weight: .semibold))
-                            .tracking(0.4)
-                            .foregroundStyle(Color(white: 0.35))
+                let innerWidth = max(10, width - 7)
+                let innerHeight = max(10, height - 7)
+
+                if let cachedSpine = CaseImageCache.shared.image(
+                    for: mixtape,
+                    width: innerWidth,
+                    height: innerHeight,
+                    scale: displayScale,
+                    content: {
+                        JCardSpineContent(mixtape: mixtape, height: height)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-                    .background(creamPaper)
-
-                    // Colored header band with tiny cassette icon
-                    ZStack {
-                        mixtape.spineColor
-                        MiniCassetteGlyph()
-                    }
-                    .frame(height: 18)
-
-                    // Top retro accent stripe
-                    mixtape.spineColor.opacity(0.55)
-                        .frame(height: 3)
-
-                    // Center cream strip with vertical mixtape title & flanking vertical red lines
-                    ZStack {
-                        creamPaper
-
-                        HStack {
-                            Rectangle()
-                                .fill(Color(red: 0.78, green: 0.22, blue: 0.16).opacity(0.8))
-                                .frame(width: 1.5)
-                            Spacer()
-                            Rectangle()
-                                .fill(Color(red: 0.78, green: 0.22, blue: 0.16).opacity(0.8))
-                                .frame(width: 1.5)
-                        }
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 5)
-
-                        Text(mixtape.title)
-                            .font(.system(size: 11.5, weight: .heavy, design: .rounded))
-                            .tracking(0.4)
-                            .foregroundStyle(Color(white: 0.12))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .fixedSize()
-                            .rotationEffect(.degrees(90))
-                            .frame(width: 24, height: max(90, height - 102))
-                    }
-                    .frame(maxHeight: .infinity)
-
-                    // Bottom retro accent stripe
-                    mixtape.spineColor.opacity(0.55)
-                        .frame(height: 3)
-
-                    // Colored footer band: C-60 / 60 MIN
-                    VStack(spacing: 0) {
-                        Text(mixtape.tapeCode)
-                            .font(.system(size: 9, weight: .heavy, design: .monospaced))
-                            .foregroundStyle(mixtape.spineTextColor)
-                        Text(mixtape.durationLabel)
-                            .font(.system(size: 6, weight: .bold))
-                            .foregroundStyle(mixtape.spineTextColor.opacity(0.85))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-                    .background(mixtape.spineColor)
-
-                    // Bottom cream tip with music note
-                    ZStack {
-                        creamPaper
-                        Image(systemName: "music.note")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(Color(white: 0.18))
-                    }
-                    .frame(height: 16)
+                ) {
+                    Image(uiImage: cachedSpine)
+                        .resizable()
+                        .frame(width: innerWidth, height: innerHeight)
+                        .clipShape(RoundedRectangle(cornerRadius: 2.5, style: .continuous))
+                        .padding(3.5)
+                } else {
+                    JCardSpineContent(mixtape: mixtape, height: height)
+                        .clipShape(RoundedRectangle(cornerRadius: 2.5, style: .continuous))
+                        .padding(3.5)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 2.5, style: .continuous))
-                .padding(3.5)
             }
 
             // Clear plastic jewel-case specular highlight & bevel border
@@ -336,6 +275,96 @@ private struct JCardCassetteCase: View {
         }
         .frame(width: width, height: height)
         .shadow(color: .black.opacity(0.65), radius: 4, x: 2, y: 3)
+    }
+}
+
+private struct JCardSpineContent: View {
+    let mixtape: Mixtape
+    let height: CGFloat
+
+    private let creamPaper = Color(red: 0.92, green: 0.89, blue: 0.81)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Top header: SIDE A / STEREO + colored mini-cassette band
+            VStack(spacing: 2) {
+                Text("SIDE A")
+                    .font(.system(size: 7.5, weight: .heavy))
+                    .foregroundStyle(Color(white: 0.15))
+                Text("STEREO")
+                    .font(.system(size: 5.5, weight: .semibold))
+                    .tracking(0.4)
+                    .foregroundStyle(Color(white: 0.35))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .background(creamPaper)
+
+            // Colored header band with tiny cassette icon
+            ZStack {
+                mixtape.spineColor
+                MiniCassetteGlyph()
+            }
+            .frame(height: 18)
+
+            // Top retro accent stripe
+            mixtape.spineColor.opacity(0.55)
+                .frame(height: 3)
+
+            // Center cream strip with vertical mixtape title & flanking vertical red lines
+            ZStack {
+                creamPaper
+
+                HStack {
+                    Rectangle()
+                        .fill(Color(red: 0.78, green: 0.22, blue: 0.16).opacity(0.8))
+                        .frame(width: 1.5)
+                    Spacer()
+                    Rectangle()
+                        .fill(Color(red: 0.78, green: 0.22, blue: 0.16).opacity(0.8))
+                        .frame(width: 1.5)
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 5)
+
+                Text(mixtape.title)
+                    .font(.system(size: 11.5, weight: .heavy, design: .rounded))
+                    .tracking(0.4)
+                    .foregroundStyle(Color(white: 0.12))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .fixedSize()
+                    .rotationEffect(.degrees(90))
+                    .frame(width: 24, height: max(90, height - 102))
+            }
+            .frame(maxHeight: .infinity)
+
+            // Bottom retro accent stripe
+            mixtape.spineColor.opacity(0.55)
+                .frame(height: 3)
+
+            // Colored footer band: C-60 / 60 MIN
+            VStack(spacing: 0) {
+                Text(mixtape.tapeCode)
+                    .font(.system(size: 9, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(mixtape.spineTextColor)
+                Text(mixtape.durationLabel)
+                    .font(.system(size: 6, weight: .bold))
+                    .foregroundStyle(mixtape.spineTextColor.opacity(0.85))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .background(mixtape.spineColor)
+
+            // Bottom cream tip with music note
+            ZStack {
+                creamPaper
+                Image(systemName: "music.note")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Color(white: 0.18))
+            }
+            .frame(height: 16)
+        }
     }
 }
 

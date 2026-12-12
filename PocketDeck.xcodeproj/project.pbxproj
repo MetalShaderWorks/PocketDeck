@@ -16,6 +16,7 @@
 		A10000010000000000000007 /* ClearCassetteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000007 /* ClearCassetteView.swift */; };
 		A10000010000000000000008 /* Mixtape.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000008 /* Mixtape.swift */; };
 		A10000010000000000000009 /* DeckPlayerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000009 /* DeckPlayerController.swift */; };
+		A10000010000000000000010 /* CaseImageCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000010 /* CaseImageCache.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +30,7 @@
 		B10000010000000000000007 /* ClearCassetteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClearCassetteView.swift; sourceTree = "<group>"; };
 		B10000010000000000000008 /* Mixtape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mixtape.swift; sourceTree = "<group>"; };
 		B10000010000000000000009 /* DeckPlayerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckPlayerController.swift; sourceTree = "<group>"; };
+		B10000010000000000000010 /* CaseImageCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaseImageCache.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -56,6 +58,7 @@
 				D10000010000000000000002 /* App */,
 				D10000010000000000000006 /* Models */,
 				D10000010000000000000007 /* Services */,
+				D10000010000000000000008 /* Rendering */,
 				D10000010000000000000003 /* Views */,
 				D10000010000000000000004 /* Resources */,
 			);
@@ -76,6 +79,14 @@
 				B10000010000000000000009 /* DeckPlayerController.swift */,
 			);
 			path = Services;
+			sourceTree = "<group>";
+		};
+		D10000010000000000000008 /* Rendering */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000010 /* CaseImageCache.swift */,
+			);
+			path = Rendering;
 			sourceTree = "<group>";
 		};
 		D10000010000000000000002 /* App */ = {
@@ -191,6 +202,7 @@
 				A10000010000000000000007 /* ClearCassetteView.swift in Sources */,
 				A10000010000000000000008 /* Mixtape.swift in Sources */,
 				A10000010000000000000009 /* DeckPlayerController.swift in Sources */,
+				A10000010000000000000010 /* CaseImageCache.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

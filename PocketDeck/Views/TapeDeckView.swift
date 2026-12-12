@@ -2,18 +2,37 @@ import SwiftUI
 
 struct TapeDeckView: View {
     @Bindable var controller: DeckPlayerController
+    @State private var reelAngle: Double = 0
+    @State private var lastReelTick: Date = .now
 
     var body: some View {
         VStack(spacing: 10) {
-            // Translucent cassette window or empty deck bay
-            Group {
-                if let mixtape = controller.loadedMixtape {
-                    ClearCassetteView(
-                        title: mixtape.title,
-                        subtitle: mixtape.subtitle
-                    )
-                } else {
-                    EmptyDeckBayView()
+            // Translucent cassette window (with spinning reels during playback) or empty deck bay
+            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !controller.isPlaying)) { context in
+                Group {
+                    if let mixtape = controller.loadedMixtape {
+                        ClearCassetteView(
+                            title: mixtape.title,
+                            subtitle: mixtape.subtitle,
+                            accentColor: mixtape.spineColor,
+                            progress: controller.playbackProgress,
+                            leftReelAngle: reelAngle,
+                            rightReelAngle: reelAngle * 1.08
+                        )
+                    } else {
+                        EmptyDeckBayView()
+                    }
+                }
+                .onChange(of: context.date) { _, newDate in
+                    guard controller.isPlaying else { return }
+                    let dt = min(0.1, max(0, newDate.timeIntervalSince(lastReelTick)))
+                    lastReelTick = newDate
+                    reelAngle += dt * 90.0
+                }
+                .onChange(of: controller.isPlaying) { _, playing in
+                    if playing {
+                        lastReelTick = .now
+                    }
                 }
             }
             .padding(.horizontal, 14)

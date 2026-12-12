@@ -3,6 +3,8 @@ import SwiftUI
 struct ClearCassetteView: View {
     var title: String = "LATE NIGHT DRIVE"
     var subtitle: String = "SIDE A • SYNTH & CHILL • 60 MIN"
+    var accentColor: Color = Color(red: 0.85, green: 0.43, blue: 0.16)
+    var progress: Double = 0.2
     var leftReelAngle: Double = 0
     var rightReelAngle: Double = 0
 
@@ -46,6 +48,7 @@ struct ClearCassetteView: View {
                     InternalShellMechanicsView(
                         width: w,
                         height: h,
+                        progress: progress,
                         leftAngle: leftReelAngle,
                         rightAngle: rightReelAngle
                     )
@@ -54,6 +57,8 @@ struct ClearCassetteView: View {
                     CassettePaperLabel(
                         title: title,
                         subtitle: subtitle,
+                        accentColor: accentColor,
+                        progress: progress,
                         leftAngle: leftReelAngle,
                         rightAngle: rightReelAngle
                     )
@@ -120,10 +125,15 @@ struct ClearCassetteView: View {
 private struct InternalShellMechanicsView: View {
     let width: CGFloat
     let height: CGFloat
+    let progress: Double
     let leftAngle: Double
     let rightAngle: Double
 
     var body: some View {
+        let clamped = min(1, max(0, progress))
+        let leftRadius = 50.0 - (14.0 * clamped)
+        let rightRadius = 36.0 + (14.0 * clamped)
+
         ZStack {
             // Subtle molded internal wall frame
             RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -132,9 +142,9 @@ private struct InternalShellMechanicsView: View {
 
             // Wound magnetic tape pancakes behind the label (visible through translucent edges)
             ZStack {
-                TapePancakeView(outerRadius: 48, angle: leftAngle)
+                TapePancakeView(outerRadius: leftRadius, angle: leftAngle)
                     .offset(x: -50)
-                TapePancakeView(outerRadius: 44, angle: rightAngle)
+                TapePancakeView(outerRadius: rightRadius, angle: rightAngle)
                     .offset(x: 50)
             }
             .offset(y: -10)
@@ -215,6 +225,8 @@ private struct GuideRoller: View {
 private struct CassettePaperLabel: View {
     let title: String
     let subtitle: String
+    let accentColor: Color
+    let progress: Double
     let leftAngle: Double
     let rightAngle: Double
 
@@ -239,12 +251,13 @@ private struct CassettePaperLabel: View {
                 .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
 
             VStack(spacing: 0) {
-                // Playlist title
+                // Playlist title (multiply-blended into paper)
                 Text(title)
                     .font(.system(size: 16, weight: .heavy, design: .rounded))
                     .italic()
                     .tracking(0.8)
                     .foregroundStyle(Color(red: 0.13, green: 0.13, blue: 0.14).opacity(0.9))
+                    .blendMode(.multiply)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                     .padding(.top, 8)
@@ -252,17 +265,22 @@ private struct CassettePaperLabel: View {
 
                 Spacer(minLength: 4)
 
-                // Retro tri-color stripes + center window + prominent cogs
+                // Retro tri-color stripes harmonized with mixtape theme + center window
                 ZStack {
                     VStack(spacing: 0) {
-                        Color(red: 0.83, green: 0.31, blue: 0.18).frame(height: 8)
-                        Color(red: 0.91, green: 0.54, blue: 0.21).frame(height: 8)
-                        Color(red: 0.92, green: 0.78, blue: 0.48).frame(height: 8)
+                        accentColor.frame(height: 8)
+                        accentColor.opacity(0.72).frame(height: 8)
+                        Color(red: 0.92, green: 0.78, blue: 0.48).opacity(0.85).frame(height: 8)
                     }
+                    .blendMode(.multiply)
 
                     // Recessed dark window with reels, cogs & measurement ticks
-                    CenterTapeWindow(leftAngle: leftAngle, rightAngle: rightAngle)
-                        .padding(.horizontal, 26)
+                    CenterTapeWindow(
+                        progress: progress,
+                        leftAngle: leftAngle,
+                        rightAngle: rightAngle
+                    )
+                    .padding(.horizontal, 26)
                 }
 
                 Spacer(minLength: 4)
@@ -272,19 +290,58 @@ private struct CassettePaperLabel: View {
                     .font(.system(size: 8.5, weight: .bold, design: .monospaced))
                     .tracking(0.5)
                     .foregroundStyle(Color(red: 0.22, green: 0.20, blue: 0.19).opacity(0.85))
+                    .blendMode(.multiply)
                     .lineLimit(1)
                     .padding(.bottom, 7)
                     .padding(.horizontal, 10)
+            }
+
+            // Subtle paper-grain texture overlay for cohesive print look
+            PaperGrainOverlay()
+                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+private struct PaperGrainOverlay: View {
+    var body: some View {
+        Canvas { context, size in
+            let step: CGFloat = 6
+            var y: CGFloat = 0
+            while y < size.height {
+                var x: CGFloat = 0
+                while x < size.width {
+                    let seed = Int(x * 13 + y * 31) % 7
+                    if seed == 0 {
+                        context.fill(
+                            Path(CGRect(x: x, y: y, width: 1.5, height: 1.5)),
+                            with: .color(Color.black.opacity(0.035))
+                        )
+                    } else if seed == 3 {
+                        context.fill(
+                            Path(CGRect(x: x, y: y, width: 1, height: 1)),
+                            with: .color(Color.white.opacity(0.05))
+                        )
+                    }
+                    x += step
+                }
+                y += step
             }
         }
     }
 }
 
 private struct CenterTapeWindow: View {
+    let progress: Double
     let leftAngle: Double
     let rightAngle: Double
 
     var body: some View {
+        let clamped = min(1, max(0, progress))
+        let leftRadius = 35.0 - (9.0 * clamped)
+        let rightRadius = 26.0 + (9.0 * clamped)
+
         ZStack {
             // Smoked window recess
             RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -301,9 +358,9 @@ private struct CenterTapeWindow: View {
 
             // Visible tape pancakes peeking into the center window (concentric with cogs)
             ZStack {
-                TapePancakeView(outerRadius: 34, angle: leftAngle)
+                TapePancakeView(outerRadius: leftRadius, angle: leftAngle)
                     .offset(x: -50)
-                TapePancakeView(outerRadius: 30, angle: rightAngle)
+                TapePancakeView(outerRadius: rightRadius, angle: rightAngle)
                     .offset(x: 50)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
