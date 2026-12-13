@@ -57,7 +57,10 @@ struct MixtapeShelfView: View {
                                     let tape = mixtapes[index]
                                     let isInDeck = tape.id == loadedMixtapeID
                                     Button {
-                                        onSelect(tape)
+                                        Haptics.heavyClick()
+                                        withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+                                            onSelect(tape)
+                                        }
                                     } label: {
                                         JCardCassetteCase(
                                             mixtape: tape,
@@ -66,7 +69,7 @@ struct MixtapeShelfView: View {
                                             height: caseHeight
                                         )
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(ShelfCaseButtonStyle())
                                 } else {
                                     // Empty rack slot
                                     Color.clear
@@ -275,6 +278,16 @@ private struct JCardCassetteCase: View {
         }
         .frame(width: width, height: height)
         .shadow(color: .black.opacity(0.65), radius: 4, x: 2, y: 3)
+        .animation(.easeInOut(duration: 0.2), value: isInDeck)
+    }
+}
+
+private struct ShelfCaseButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
+            .offset(y: configuration.isPressed ? -3 : 0)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 

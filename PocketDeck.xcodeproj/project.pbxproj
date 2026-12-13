@@ -17,6 +17,7 @@
 		A10000010000000000000008 /* Mixtape.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000008 /* Mixtape.swift */; };
 		A10000010000000000000009 /* DeckPlayerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000009 /* DeckPlayerController.swift */; };
 		A10000010000000000000010 /* CaseImageCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000010 /* CaseImageCache.swift */; };
+		A10000010000000000000011 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000011 /* Haptics.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -31,6 +32,7 @@
 		B10000010000000000000008 /* Mixtape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mixtape.swift; sourceTree = "<group>"; };
 		B10000010000000000000009 /* DeckPlayerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckPlayerController.swift; sourceTree = "<group>"; };
 		B10000010000000000000010 /* CaseImageCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaseImageCache.swift; sourceTree = "<group>"; };
+		B10000010000000000000011 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,6 +79,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000010000000000000009 /* DeckPlayerController.swift */,
+				B10000010000000000000011 /* Haptics.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -203,6 +206,7 @@
 				A10000010000000000000008 /* Mixtape.swift in Sources */,
 				A10000010000000000000009 /* DeckPlayerController.swift in Sources */,
 				A10000010000000000000010 /* CaseImageCache.swift in Sources */,
+				A10000010000000000000011 /* Haptics.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

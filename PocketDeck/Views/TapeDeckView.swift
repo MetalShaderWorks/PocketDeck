@@ -7,9 +7,9 @@ struct TapeDeckView: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            // Translucent cassette window (with spinning reels during playback) or empty deck bay
+            // Translucent cassette window (with spinning reels & insert/eject transition) or empty deck bay
             TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !controller.isPlaying)) { context in
-                Group {
+                ZStack {
                     if let mixtape = controller.loadedMixtape {
                         ClearCassetteView(
                             title: mixtape.title,
@@ -19,10 +19,19 @@ struct TapeDeckView: View {
                             leftReelAngle: reelAngle,
                             rightReelAngle: reelAngle * 1.08
                         )
+                        .id(mixtape.id)
+                        .transition(.asymmetric(
+                            insertion: .move(edge: .top).combined(with: .opacity),
+                            removal: .move(edge: .top).combined(with: .opacity)
+                        ))
                     } else {
                         EmptyDeckBayView()
+                            .id("empty-deck")
+                            .transition(.opacity)
                     }
                 }
+                .clipped()
+                .animation(.spring(response: 0.36, dampingFraction: 0.82), value: controller.loadedMixtape?.id)
                 .onChange(of: context.date) { _, newDate in
                     guard controller.isPlaying else { return }
                     let dt = min(0.1, max(0, newDate.timeIntervalSince(lastReelTick)))
@@ -55,60 +64,83 @@ struct TapeDeckView: View {
                     icon: "eject.fill",
                     isActive: false,
                     isDisabled: !controller.hasTapeLoaded,
-                    action: { controller.eject() }
+                    action: {
+                        Haptics.heavyClick()
+                        withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+                            controller.eject()
+                        }
+                    }
                 )
                 TransportButton(
                     label: "REW",
                     icon: "backward.fill",
                     isActive: false,
                     isDisabled: !controller.hasTapeLoaded,
-                    action: { controller.rewind() }
+                    action: {
+                        Haptics.mechanicalClick()
+                        controller.rewind()
+                    }
                 )
                 TransportButton(
                     label: "PLAY",
                     icon: "play.fill",
                     isActive: controller.isPlaying,
                     isDisabled: !controller.hasTapeLoaded,
-                    action: { controller.play() }
+                    action: {
+                        Haptics.mechanicalClick()
+                        controller.play()
+                    }
                 )
                 TransportButton(
                     label: "PAUSE",
                     icon: "pause.fill",
                     isActive: controller.hasTapeLoaded && !controller.isPlaying && controller.elapsedSeconds > 0,
                     isDisabled: !controller.hasTapeLoaded,
-                    action: { controller.pause() }
+                    action: {
+                        Haptics.mechanicalClick()
+                        controller.pause()
+                    }
                 )
                 TransportButton(
                     label: "FF",
                     icon: "forward.fill",
                     isActive: false,
                     isDisabled: !controller.hasTapeLoaded,
-                    action: { controller.fastForward() }
+                    action: {
+                        Haptics.mechanicalClick()
+                        controller.fastForward()
+                    }
                 )
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 12)
         }
         .background(
-            // Brushed dark-metal bezel
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(white: 0.24),
-                            Color(white: 0.16),
-                            Color(white: 0.13),
-                            Color(white: 0.18)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+            // Brushed dark-metal bezel with subtle horizontal grain
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(white: 0.24),
+                                Color(white: 0.16),
+                                Color(white: 0.13),
+                                Color(white: 0.18)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
                     )
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.16), lineWidth: 1)
-                )
-                .shadow(color: .black.opacity(0.65), radius: 10, y: 5)
+
+                BrushedMetalGrain()
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .allowsHitTesting(false)
+            }
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Color.white.opacity(0.16), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.65), radius: 10, y: 5)
         )
         .overlay(
             // Corner Phillips screws
@@ -180,120 +212,18 @@ private struct EmptyDeckSpindle: View {
     }
 }
 
-private struct CassetteWindowPlaceholder: View {
+private struct BrushedMetalGrain: View {
     var body: some View {
-        ZStack {
-            // Recessed bay
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color(white: 0.07))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(Color.white.opacity(0.1), lineWidth: 1)
+        Canvas { context, size in
+            var y: CGFloat = 1
+            while y < size.height {
+                let opacity = (Int(y) % 3 == 0) ? 0.03 : 0.015
+                context.fill(
+                    Path(CGRect(x: 0, y: y, width: size.width, height: 0.7)),
+                    with: .color(Color.white.opacity(opacity))
                 )
-
-            // Clear cassette shell placeholder (Step 1)
-            ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.14),
-                                Color.white.opacity(0.06),
-                                Color.white.opacity(0.10)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .stroke(Color.white.opacity(0.24), lineWidth: 1)
-                    )
-
-                VStack(spacing: 0) {
-                    // Cream paper label
-                    VStack(spacing: 4) {
-                        Text("LATE NIGHT DRIVE")
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
-                            .tracking(0.8)
-                            .foregroundStyle(Color(red: 0.14, green: 0.14, blue: 0.15))
-                            .padding(.top, 8)
-
-                        // Retro stripe band + reels window
-                        ZStack {
-                            VStack(spacing: 0) {
-                                Color(red: 0.85, green: 0.34, blue: 0.20).frame(height: 6)
-                                Color(red: 0.92, green: 0.56, blue: 0.22).frame(height: 6)
-                                Color(red: 0.93, green: 0.82, blue: 0.58).frame(height: 6)
-                            }
-
-                            // Center tape window with two reels
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(Color(white: 0.14).opacity(0.88))
-                                .frame(width: 170, height: 42)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                        .stroke(Color.white.opacity(0.22), lineWidth: 1)
-                                )
-                                .overlay(
-                                    HStack(spacing: 56) {
-                                        CassetteReelPlaceholder()
-                                        CassetteReelPlaceholder()
-                                    }
-                                )
-                        }
-                        .padding(.vertical, 4)
-
-                        Text("SIDE A • SYNTH & CHILL • 60 MIN")
-                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                            .tracking(0.6)
-                            .foregroundStyle(Color(red: 0.25, green: 0.23, blue: 0.22))
-                            .padding(.bottom, 7)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .background(Color(red: 0.93, green: 0.90, blue: 0.82))
-                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                    .padding(.horizontal, 16)
-                    .padding(.top, 14)
-
-                    Spacer(minLength: 10)
-
-                    // Bottom cassette bridge
-                    HStack(spacing: 22) {
-                        Circle().fill(Color.white.opacity(0.2)).frame(width: 7, height: 7)
-                        RoundedRectangle(cornerRadius: 2).fill(Color.white.opacity(0.15)).frame(width: 44, height: 8)
-                        Circle().fill(Color.white.opacity(0.2)).frame(width: 7, height: 7)
-                    }
-                    .padding(.bottom, 8)
-                }
-
-                // Specular glass highlight
-                LinearGradient(
-                    colors: [Color.white.opacity(0.18), Color.clear],
-                    startPoint: .topLeading,
-                    endPoint: .center
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .allowsHitTesting(false)
+                y += 3
             }
-            .padding(10)
-        }
-        .frame(height: 196)
-    }
-}
-
-private struct CassetteReelPlaceholder: View {
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(Color(white: 0.25))
-                .frame(width: 30, height: 30)
-            Circle()
-                .stroke(Color.white.opacity(0.65), lineWidth: 2)
-                .frame(width: 16, height: 16)
-            Circle()
-                .fill(Color(white: 0.08))
-                .frame(width: 8, height: 8)
         }
     }
 }
@@ -302,17 +232,24 @@ private struct LEDTimerBox: View {
     let timeText: String
 
     var body: some View {
-        Text(timeText)
-            .font(.system(size: 21, weight: .bold, design: .monospaced))
-            .foregroundStyle(Color(red: 1.0, green: 0.68, blue: 0.22))
-            .shadow(color: Color(red: 1.0, green: 0.58, blue: 0.1).opacity(0.55), radius: 5)
-            .frame(width: 82, height: 42)
-            .background(Color(red: 0.08, green: 0.06, blue: 0.04))
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .stroke(Color.white.opacity(0.14), lineWidth: 1)
-            )
+        ZStack {
+            // Unlit segment ghosting
+            Text("88:88")
+                .font(.system(size: 21, weight: .bold, design: .monospaced))
+                .foregroundStyle(Color(red: 1.0, green: 0.68, blue: 0.22).opacity(0.08))
+
+            Text(timeText)
+                .font(.system(size: 21, weight: .bold, design: .monospaced))
+                .foregroundStyle(Color(red: 1.0, green: 0.68, blue: 0.22))
+                .shadow(color: Color(red: 1.0, green: 0.58, blue: 0.1).opacity(0.55), radius: 5)
+        }
+        .frame(width: 82, height: 42)
+        .background(Color(red: 0.08, green: 0.06, blue: 0.04))
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .stroke(Color.white.opacity(0.14), lineWidth: 1)
+        )
     }
 }
 
@@ -387,12 +324,26 @@ private struct TransportButton: View {
                             )
                             .shadow(color: isActive ? Color(red: 1.0, green: 0.6, blue: 0.15).opacity(0.8) : .clear, radius: 5)
                     )
-                    .shadow(color: .black.opacity(0.5), radius: 2, y: 2)
+                    .shadow(
+                        color: isActive ? Color(red: 1.0, green: 0.58, blue: 0.14).opacity(0.35) : .black.opacity(0.5),
+                        radius: isActive ? 6 : 2,
+                        y: isActive ? 0 : 2
+                    )
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactileTransportButtonStyle())
         .disabled(isDisabled)
+    }
+}
+
+private struct TactileTransportButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
+            .offset(y: configuration.isPressed ? 1.5 : 0)
+            .brightness(configuration.isPressed ? -0.05 : 0)
+            .animation(.easeOut(duration: 0.09), value: configuration.isPressed)
     }
 }
 
