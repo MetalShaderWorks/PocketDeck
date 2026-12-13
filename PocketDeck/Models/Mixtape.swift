@@ -1,3 +1,4 @@
+import MusicKit
 import SwiftUI
 
 struct MixtapeTrack: Identifiable, Equatable {
@@ -27,6 +28,29 @@ struct Mixtape: Identifiable, Equatable {
     let spineColor: Color
     let spineTextColor: Color
     let tracks: [MixtapeTrack]
+    let musicKitPlaylist: Playlist?
+
+    init(
+        id: String,
+        title: String,
+        subtitle: String,
+        tapeCode: String,
+        durationLabel: String,
+        spineColor: Color,
+        spineTextColor: Color,
+        tracks: [MixtapeTrack],
+        musicKitPlaylist: Playlist? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.subtitle = subtitle
+        self.tapeCode = tapeCode
+        self.durationLabel = durationLabel
+        self.spineColor = spineColor
+        self.spineTextColor = spineTextColor
+        self.tracks = tracks
+        self.musicKitPlaylist = musicKitPlaylist
+    }
 
     static func == (lhs: Mixtape, rhs: Mixtape) -> Bool {
         lhs.id == rhs.id

@@ -1,4 +1,5 @@
 import Foundation
+import MusicKit
 import Observation
 
 @MainActor
@@ -9,8 +10,11 @@ final class DeckPlayerController {
     var isPlaying: Bool = false
     var currentTrackIndex: Int = 0
     var elapsedSeconds: Int = 0
+    var statusSubtitle: String = "APPLE MUSIC TAPE PLAYER • MAC COMPANION SYNCED"
+    var isAppleMusicConnected: Bool = false
 
     private var timerTask: Task<Void, Never>?
+    private var isQueuePreparedForCurrentTape: Bool = false
 
     var currentTrack: MixtapeTrack? {
         guard let mixtape = loadedMixtape,
@@ -54,11 +58,28 @@ final class DeckPlayerController {
         return min(1.0, max(0.0, Double(current) / Double(totalSeconds)))
     }
 
+    // MARK: - Library Loading
+
+    func loadLibrary() async {
+        let result = await MusicLibraryService.shared.loadMixtapes()
+        library = result.mixtapes
+        statusSubtitle = result.source.statusSubtitle
+        isAppleMusicConnected = result.source.isAppleMusic
+
+        if let first = library.first {
+            insert(first)
+        }
+    }
+
     // MARK: - Transport Actions
 
     func insert(_ mixtape: Mixtape) {
         stopTimer()
+        if isAppleMusicConnected {
+            ApplicationMusicPlayer.shared.stop()
+        }
         isPlaying = false
+        isQueuePreparedForCurrentTape = false
         loadedMixtape = mixtape
         currentTrackIndex = 0
         elapsedSeconds = 0
@@ -66,15 +87,25 @@ final class DeckPlayerController {
 
     func eject() {
         stopTimer()
+        if isAppleMusicConnected {
+            ApplicationMusicPlayer.shared.stop()
+        }
         isPlaying = false
+        isQueuePreparedForCurrentTape = false
         loadedMixtape = nil
         currentTrackIndex = 0
         elapsedSeconds = 0
     }
 
     func play() {
-        guard loadedMixtape != nil, !isPlaying else { return }
+        guard let mixtape = loadedMixtape, !isPlaying else { return }
         isPlaying = true
+
+        if let playlist = mixtape.musicKitPlaylist {
+            Task {
+                await startAppleMusicPlayback(for: playlist)
+            }
+        }
         startTimer()
     }
 
@@ -82,10 +113,21 @@ final class DeckPlayerController {
         guard isPlaying else { return }
         isPlaying = false
         stopTimer()
+        if loadedMixtape?.musicKitPlaylist != nil {
+            ApplicationMusicPlayer.shared.pause()
+        }
     }
 
     func rewind() {
         guard let mixtape = loadedMixtape, !mixtape.tracks.isEmpty else { return }
+        if mixtape.musicKitPlaylist != nil {
+            Task {
+                try? await ApplicationMusicPlayer.shared.skipToPreviousEntry()
+                syncFromAppleMusicPlayer()
+            }
+            return
+        }
+
         if elapsedSeconds > 3 {
             elapsedSeconds = 0
         } else if currentTrackIndex > 0 {
@@ -98,17 +140,45 @@ final class DeckPlayerController {
 
     func fastForward() {
         guard let mixtape = loadedMixtape, !mixtape.tracks.isEmpty else { return }
+        if mixtape.musicKitPlaylist != nil {
+            Task {
+                try? await ApplicationMusicPlayer.shared.skipToNextEntry()
+                syncFromAppleMusicPlayer()
+            }
+            return
+        }
+
         if currentTrackIndex + 1 < mixtape.tracks.count {
             currentTrackIndex += 1
             elapsedSeconds = 0
         } else {
-            // Wrap to track 1 when skipping past the last track
             currentTrackIndex = 0
             elapsedSeconds = 0
         }
     }
 
-    // MARK: - Simulated Playback Timer
+    // MARK: - Apple Music Player Helpers
+
+    private func startAppleMusicPlayback(for playlist: Playlist) async {
+        let player = ApplicationMusicPlayer.shared
+        if !isQueuePreparedForCurrentTape {
+            player.queue = [playlist]
+            isQueuePreparedForCurrentTape = true
+        }
+        try? await player.play()
+        syncFromAppleMusicPlayer()
+    }
+
+    private func syncFromAppleMusicPlayer() {
+        let player = ApplicationMusicPlayer.shared
+        elapsedSeconds = max(0, Int(player.playbackTime))
+        if let entryTitle = player.queue.currentEntry?.title.uppercased(),
+           let index = loadedMixtape?.tracks.firstIndex(where: { $0.title == entryTitle }) {
+            currentTrackIndex = index
+        }
+    }
+
+    // MARK: - Playback Timer (Simulated or Apple Music Sync)
 
     private func startTimer() {
         stopTimer()
@@ -116,7 +186,11 @@ final class DeckPlayerController {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled, let self, self.isPlaying else { break }
-                self.tick()
+                if self.loadedMixtape?.musicKitPlaylist != nil {
+                    self.syncFromAppleMusicPlayer()
+                } else {
+                    self.tickSimulated()
+                }
             }
         }
     }
@@ -126,7 +200,7 @@ final class DeckPlayerController {
         timerTask = nil
     }
 
-    private func tick() {
+    private func tickSimulated() {
         guard let mixtape = loadedMixtape,
               mixtape.tracks.indices.contains(currentTrackIndex) else {
             pause()
@@ -140,7 +214,6 @@ final class DeckPlayerController {
             currentTrackIndex += 1
             elapsedSeconds = 0
         } else {
-            // Reached end of side
             elapsedSeconds = trackDuration
             pause()
         }
