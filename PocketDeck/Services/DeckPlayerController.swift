@@ -10,8 +10,12 @@ final class DeckPlayerController {
     var isPlaying: Bool = false
     var currentTrackIndex: Int = 0
     var elapsedSeconds: Int = 0
-    var statusSubtitle: String = "APPLE MUSIC TAPE PLAYER • MAC COMPANION SYNCED"
+    var statusSubtitle: String = "APPLE MUSIC TAPE PLAYER • CHECKING ACCESS"
     var isAppleMusicConnected: Bool = false
+    var authorizationStatus: MusicAuthorization.Status = .notDetermined
+    var showAuthPrompt: Bool = false
+    var hasDismissedAuthPrompt: Bool = false
+    var isRequestingAuth: Bool = false
 
     private var timerTask: Task<Void, Never>?
     private var isQueuePreparedForCurrentTape: Bool = false
@@ -58,10 +62,78 @@ final class DeckPlayerController {
         return min(1.0, max(0.0, Double(current) / Double(totalSeconds)))
     }
 
-    // MARK: - Library Loading
+    // MARK: - Library Loading & Authorization
 
-    func loadLibrary() async {
-        let result = await MusicLibraryService.shared.loadMixtapes()
+    func checkAuthorizationAndLoadOnStartup() async {
+        let status = MusicLibraryService.shared.currentAuthorizationStatus
+        authorizationStatus = status
+
+        if status == .authorized {
+            showAuthPrompt = false
+            await loadAuthorizedLibrary()
+        } else {
+            library = Mixtape.mockLibrary
+            isAppleMusicConnected = false
+            statusSubtitle = status == .notDetermined
+                ? "APPLE MUSIC TAPE PLAYER • NOT AUTHORIZED"
+                : "APPLE MUSIC TAPE PLAYER • ACCESS DENIED"
+            if loadedMixtape == nil, let first = library.first {
+                insert(first)
+            }
+            if !hasDismissedAuthPrompt {
+                showAuthPrompt = true
+            }
+        }
+    }
+
+    func refreshAuthorizationOnForeground() async {
+        let status = MusicLibraryService.shared.currentAuthorizationStatus
+        guard status != authorizationStatus || (status == .authorized && !isAppleMusicConnected) else {
+            return
+        }
+        await checkAuthorizationAndLoadOnStartup()
+    }
+
+    func requestAppleMusicAccess() async {
+        guard !isRequestingAuth else { return }
+        isRequestingAuth = true
+        defer { isRequestingAuth = false }
+
+        let newStatus = await MusicLibraryService.shared.requestAuthorization()
+        authorizationStatus = newStatus
+
+        if newStatus == .authorized {
+            showAuthPrompt = false
+            await loadAuthorizedLibrary()
+        } else {
+            isAppleMusicConnected = false
+            statusSubtitle = "APPLE MUSIC TAPE PLAYER • ACCESS DENIED"
+        }
+    }
+
+    func continueInDemoMode() {
+        hasDismissedAuthPrompt = true
+        showAuthPrompt = false
+        library = Mixtape.mockLibrary
+        isAppleMusicConnected = false
+        statusSubtitle = "APPLE MUSIC TAPE PLAYER • DEMO MODE"
+        if loadedMixtape == nil, let first = library.first {
+            insert(first)
+        }
+    }
+
+    func openAppleMusicPromptOrRefresh() {
+        if authorizationStatus == .authorized {
+            Task {
+                await loadAuthorizedLibrary()
+            }
+        } else {
+            showAuthPrompt = true
+        }
+    }
+
+    private func loadAuthorizedLibrary() async {
+        let result = await MusicLibraryService.shared.loadAuthorizedMixtapes()
         library = result.mixtapes
         statusSubtitle = result.source.statusSubtitle
         isAppleMusicConnected = result.source.isAppleMusic

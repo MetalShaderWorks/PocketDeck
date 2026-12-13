@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var controller = DeckPlayerController()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -22,9 +23,7 @@ struct ContentView: View {
                     isConnected: controller.isAppleMusicConnected,
                     onMusicTap: {
                         Haptics.mechanicalClick()
-                        Task {
-                            await controller.loadLibrary()
-                        }
+                        controller.openAppleMusicPromptOrRefresh()
                     }
                 )
                 .padding(.horizontal, 16)
@@ -45,7 +44,7 @@ struct ContentView: View {
                 Text(
                     controller.isAppleMusicConnected
                         ? "Apple Music library: \(controller.library.count) mixtapes ready"
-                        : "Demo mode: \(controller.library.count) mixtapes (Apple Music active on device)"
+                        : "Demo mode: \(controller.library.count) mixtapes (tap ♪ to connect Apple Music)"
                 )
                 .font(.system(size: 11, weight: .regular))
                 .foregroundStyle(Color.white.opacity(0.45))
@@ -53,7 +52,19 @@ struct ContentView: View {
             }
         }
         .task {
-            await controller.loadLibrary()
+            await controller.checkAuthorizationAndLoadOnStartup()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                Task {
+                    await controller.refreshAuthorizationOnForeground()
+                }
+            }
+        }
+        .sheet(isPresented: $controller.showAuthPrompt) {
+            AppleMusicAuthSheet(controller: controller)
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
         }
     }
 }

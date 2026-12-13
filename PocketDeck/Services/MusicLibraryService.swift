@@ -35,13 +35,20 @@ final class MusicLibraryService {
 
     private init() {}
 
-    func loadMixtapes() async -> (mixtapes: [Mixtape], source: LibrarySource) {
+    var currentAuthorizationStatus: MusicAuthorization.Status {
         #if targetEnvironment(simulator)
-        return (Mixtape.mockLibrary, .mockFallback(reason: "Simulator Preview"))
+        return .notDetermined
         #else
-        let status = await MusicAuthorization.request()
-        guard status == .authorized else {
-            return (Mixtape.mockLibrary, .mockFallback(reason: "Demo Mode"))
+        return MusicAuthorization.currentStatus
+        #endif
+    }
+
+    func loadAuthorizedMixtapes() async -> (mixtapes: [Mixtape], source: LibrarySource) {
+        #if targetEnvironment(simulator)
+        return (Mixtape.mockLibrary, .mockFallback(reason: "Simulator Demo"))
+        #else
+        guard MusicAuthorization.currentStatus == .authorized else {
+            return (Mixtape.mockLibrary, .mockFallback(reason: "Not Authorized"))
         }
 
         do {
@@ -90,6 +97,14 @@ final class MusicLibraryService {
         } catch {
             return (Mixtape.mockLibrary, .mockFallback(reason: "Offline Preview"))
         }
+        #endif
+    }
+
+    func requestAuthorization() async -> MusicAuthorization.Status {
+        #if targetEnvironment(simulator)
+        return .denied
+        #else
+        return await MusicAuthorization.request()
         #endif
     }
 }
